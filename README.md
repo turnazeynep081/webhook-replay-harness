@@ -52,6 +52,10 @@ evt-1042-a2  order-1042 2026-12-09T11:12:03Z   paid       duplicate, ignored
 The default `--api-key` is `replay-demo`, which is what the worked
 fixture was signed with.
 
+## Heleket webhook duplicate events — replay harness
+
+That is what this repository is: a recorded stream is replayed through a small in-process handler, the ledger shows a re-sent delivery recorded and ignored, and the order fulfils exactly once. The signature-verification side lives in [heleket-webhook-signature](https://github.com/turnazeynep081/heleket-webhook-signature).
+
 ## License
 
 MIT.

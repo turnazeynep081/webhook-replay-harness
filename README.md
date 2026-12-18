@@ -1,21 +1,24 @@
-# webhook-replay-harness
+# Replay duplicate webhooks locally with Python
 
-Replays a recorded webhook stream (ndjson) against a small in-process
-handler and prints the delivery ledger. Standard library only: the input
-is a file, the output is deterministic, no network access anywhere.
+What happens when the same paid event arrives twice? Run three sample deliveries through a local handler and inspect the decision for each one. The demo uses the Python standard library and a bundled fixture. It requires no account or network access.
 
-## What it does
+## Try it from the repository root
 
-- verifies every delivery's signature as `md5(base64(json) + api_key)`
-  over a canonical compact JSON body — the same formula the Heleket
-  contract documents; a delivery with a wrong signature is recorded and
-  never fulfils anything;
-- keys fulfilment on the order, not the event: an order fulfils on the
-  first delivery carrying `payment_status == "paid"` and
-  `is_final == true`; a re-sent delivery, or a concurrent duplicate with
-  a fresh `event_id`, is recorded and ignored;
-- prints the delivery ledger — one line per delivery, then the counts —
-  and does not write any file.
+```sh
+python harness.py fixtures/example-events.ndjson
+python harness.py fixtures/example-events.ndjson --api-key wrong-demo
+```
+
+| Run | Simulated fulfilments | Duplicates | Invalid signatures |
+| --- | ---: | ---: | ---: |
+| Default demo key | 1 | 1 | 0 |
+| Wrong demo key | 0 | 0 | 3 |
+
+The second run checks whether an invalid delivery can change the order state. All three deliveries fail verification before the handler can claim an order.
+
+## What this demonstrates
+
+The handler processes the file one line at a time. After the first valid final paid event, it ignores subsequent valid deliveries for that order ID. The in-memory record resets on every run. This example does not test concurrent workers or crash recovery. A fulfilled row is a simulated outcome. No goods or funds move.
 
 ## Input format
 
@@ -30,7 +33,7 @@ Record the payload verbatim; the verifier re-serializes it compactly
 pretty-printed or re-ordered payload will not verify against a sign
 computed over the raw body.
 
-## Usage
+## Example ledger
 
 ```
 python harness.py fixtures/example-events.ndjson
@@ -51,10 +54,6 @@ evt-1042-a2  order-1042 2026-12-09T11:12:03Z   paid       duplicate, ignored
 
 The default `--api-key` is `replay-demo`, which is what the worked
 fixture was signed with.
-
-## Heleket webhook duplicate events — replay harness
-
-That is what this repository is: a recorded stream is replayed through a small in-process handler, the ledger shows a re-sent delivery recorded and ignored, and the order fulfils exactly once. The signature-verification side lives in [heleket-webhook-signature](https://github.com/turnazeynep081/heleket-webhook-signature).
 
 ## License
 
